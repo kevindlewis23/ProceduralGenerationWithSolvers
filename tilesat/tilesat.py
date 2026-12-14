@@ -77,18 +77,12 @@ def solve(width: int, height: int, tiles: list[Tile]):
     num_tiles = len(tiles)
     solver = Gluecard4()
 
-    # What type of encoding to tuse for cardinality constraints
+    # What type of encoding to use for cardinality constraints
     card_enc = EncType.native
     vpool = IDPool()
     # Construct a mapping between variables and their corresponding indices
     def get_variable_index(x, y, tile_index):
         return (y * width + x) * num_tiles + tile_index + 1  # +1 because SAT solvers expect variables to be 1-indexed
-    def get_variable_coordinates(variable_index):
-        var_index = variable_index - 1  # Convert back to 0-indexed
-        tile_index = var_index % num_tiles
-        x = (var_index // num_tiles) % width
-        y = var_index // (num_tiles * width)
-        return x, y, tile_index
 
     num_type_variables = width * height * num_tiles
     num_horizontal_connection_variables = (width + 1) * height
@@ -205,7 +199,7 @@ def solve(width: int, height: int, tiles: list[Tile]):
 
     # Add a reachability constrant, everything should be reachable from everything else.
     # To do this, we create a bunch of new variables for each tile to say whether or not it is reachable from (0,0) in k steps
-    NUM_REACHABILITY_STEPS = 4 *(width + height)
+    NUM_REACHABILITY_STEPS = width * height
     top_before_reachability = vpool.top
     def get_reachable_variable_index(x, y, k):
         return (y * width + x) * NUM_REACHABILITY_STEPS + k + top_before_reachability + 1
@@ -250,13 +244,14 @@ def solve(width: int, height: int, tiles: list[Tile]):
                         full_formula = Implies(Atom(current), right_side_or)
                         full_formula.attach_vpool(vpool)
                         solver.append_formula(full_formula)
+    
 
     # Make sure it's acyclic graph.
     # Asuming reachability, we can verify this from the number of internal connections (needs to be 1 fewer than the number of tiles)
-    # internal_connections = [get_connection_variable_index(x + 1, y,  True) for y in range(height) for x in range(width - 1)] + \
-    #                        [get_connection_variable_index(x, y + 1, False) for y in range(height - 1) for x in range(width)]
-    # internal_connection_constraint = CardEnc.atmost(lits=internal_connections, bound=(width * height) - 1, vpool=vpool, encoding=card_enc)
-    # solver.append_formula(internal_connection_constraint)
+    internal_connections = [get_connection_variable_index(x + 1, y,  True) for y in range(height) for x in range(width - 1)] + \
+                           [get_connection_variable_index(x, y + 1, False) for y in range(height - 1) for x in range(width)]
+    internal_connection_constraint = CardEnc.equals(lits=internal_connections, bound=(width * height) - 1, vpool=vpool, encoding=card_enc)
+    solver.append_formula(internal_connection_constraint)
                 
 
 
@@ -295,6 +290,6 @@ def solve(width: int, height: int, tiles: list[Tile]):
 
 tiles = get_all_tiles()
 TILE_SIZE = 16
-result = solve(20,20,tiles)
+result = solve(15,15,tiles)
 if result is not None:
     draw_map(tiles, TILE_SIZE, result)

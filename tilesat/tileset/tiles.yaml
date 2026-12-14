@@ -61,3 +61,19 @@
   - left
   - bottom
   - right
+- filename: single.png
+  rotation: 0
+  connections:
+  - top
+- filename: single.png
+  rotation: 90
+  connections:
+  - left
+- filename: single.png
+  rotation: 180
+  connections:
+  - bottom
+- filename: single.png
+  rotation: 270
+  connections:
+  - right
